@@ -1,0 +1,1862 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador de Folha de Ponto Escolar - Suzano</title>
+    <style>
+        /* =========================================================
+           VARIÁVEIS E ESTILOS GERAIS DA INTERFACE (PAINEL LATERAL)
+           ========================================================= */
+        :root {
+            --primary: #1d4ed8;
+            --primary-hover: #1e40af;
+            --success: #15803d;
+            --success-hover: #166534;
+            --danger: #b91c1c;
+            --danger-bg: #fee2e2;
+            --bg-app: #e2e8f0;
+            --bg-sidebar: #f8fafc;
+            --bg-card: #ffffff;
+            --border-ui: #cbd5e1;
+            --text-main: #0f172a;
+            --text-muted: #475569;
+            --radius: 8px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        html, body {
+            height: 100%;
+            font-family: 'Segoe UI', Calibri, Arial, sans-serif;
+            background-color: var(--bg-app);
+            color: var(--text-main);
+        }
+
+        /* Layout principal: Sidebar à esquerda + Preview A4 à direita */
+        .app-layout {
+            display: flex;
+            min-height: 100vh;
+            width: 100%;
+        }
+
+        /* =========================================================
+           PAINEL LATERAL DE CONTROLE (OCULTO NA IMPRESSÃO)
+           ========================================================= */
+        .sidebar {
+            width: 410px;
+            min-width: 360px;
+            max-width: 100%;
+            background: var(--bg-sidebar);
+            border-right: 1px solid var(--border-ui);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            position: sticky;
+            top: 0;
+            overflow-y: auto;
+            box-shadow: 2px 0 12px rgba(15, 23, 42, 0.08);
+            z-index: 20;
+        }
+
+        .sidebar-header {
+            background: linear-gradient(135deg, #1e3a8a, #2563eb);
+            color: #ffffff;
+            padding: 16px 18px;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .sidebar-header h1 {
+            font-size: 1.08rem;
+            font-weight: 700;
+            line-height: 1.25;
+        }
+
+        .sidebar-header p {
+            font-size: 0.78rem;
+            opacity: 0.9;
+            margin-top: 3px;
+        }
+
+        .print-cta-bar {
+            padding: 12px 16px;
+            background: #ffffff;
+            border-bottom: 1px solid var(--border-ui);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            position: sticky;
+            top: 66px;
+            z-index: 9;
+        }
+
+        .sidebar-content {
+            padding: 14px 16px 28px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-ui);
+            border-radius: var(--radius);
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .card-title {
+            font-size: 0.82rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--primary);
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 8px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        label {
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .hint {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            font-weight: 400;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        select,
+        textarea {
+            width: 100%;
+            padding: 7px 9px;
+            border: 1px solid var(--border-ui);
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 0.84rem;
+            color: var(--text-main);
+            background: #ffffff;
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.16);
+        }
+
+        input:disabled {
+            background: #f1f5f9;
+            color: #94a3b8;
+            cursor: not-allowed;
+        }
+
+        textarea {
+            min-height: 92px;
+            resize: vertical;
+            font-family: Consolas, 'Courier New', monospace;
+            font-size: 0.78rem;
+            line-height: 1.4;
+        }
+
+        .check-row {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            cursor: pointer;
+            font-size: 0.82rem;
+            font-weight: 600;
+            user-select: none;
+        }
+
+        .check-row input[type="checkbox"] {
+            width: 15px;
+            height: 15px;
+            accent-color: var(--primary);
+            cursor: pointer;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 8px 12px;
+            border: none;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s, opacity 0.15s;
+            text-decoration: none;
+        }
+
+        .btn-sm {
+            padding: 5px 9px;
+            font-size: 0.75rem;
+        }
+
+        .btn-full {
+            width: 100%;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: #ffffff;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-hover);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: #ffffff;
+            padding: 11px 14px;
+            font-size: 0.92rem;
+        }
+
+        .btn-success:hover {
+            background: var(--success-hover);
+        }
+
+        .btn-secondary {
+            background: #e2e8f0;
+            color: #1e293b;
+        }
+
+        .btn-secondary:hover {
+            background: #cbd5e1;
+        }
+
+        .btn-danger {
+            background: var(--danger-bg);
+            color: var(--danger);
+        }
+
+        .btn-danger:hover {
+            background: #fecaca;
+        }
+
+        .btn-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .file-label {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            cursor: pointer;
+        }
+
+        .file-label input[type="file"] {
+            display: none;
+        }
+
+        /* Toast de status (sem alert) */
+        .toast {
+            font-size: 0.78rem;
+            font-weight: 600;
+            padding: 7px 10px;
+            border-radius: 6px;
+            display: none;
+            text-align: center;
+        }
+
+        .toast.show {
+            display: block;
+        }
+
+        .toast.info {
+            background: #dcfce7;
+            color: #166534;
+            border: 1px solid #86efac;
+        }
+
+        .toast.warn {
+            background: #fef3c7;
+            color: #92400e;
+            border: 1px solid #fde68a;
+        }
+
+        /* Lista editável de funcionários */
+        .emp-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 310px;
+            overflow-y: auto;
+            padding-right: 2px;
+        }
+
+        .emp-item {
+            border: 1px solid #e2e8f0;
+            background: #f8fafc;
+            border-radius: 6px;
+            padding: 8px 9px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .emp-item-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 6px;
+        }
+
+        .emp-name {
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--text-main);
+            word-break: break-word;
+        }
+
+        .emp-meta {
+            font-size: 0.73rem;
+            color: var(--text-muted);
+        }
+
+        .emp-actions {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            margin-top: 2px;
+        }
+
+        .badge-model {
+            border: none;
+            border-radius: 999px;
+            padding: 3px 9px;
+            font-size: 0.71rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+
+        .badge-model:hover {
+            transform: scale(1.03);
+        }
+
+        .badge-prof {
+            background: #dbeafe;
+            color: #1e40af;
+            border: 1px solid #93c5fd;
+        }
+
+        .badge-geral {
+            background: #fef3c7;
+            color: #92400e;
+            border: 1px solid #fcd34d;
+        }
+
+        .emp-edit-form {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            margin-top: 4px;
+            padding-top: 6px;
+            border-top: 1px dashed #cbd5e1;
+        }
+
+        .stats-pill-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            font-size: 0.73rem;
+            font-weight: 600;
+        }
+
+        .stats-pill {
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: #e2e8f0;
+            color: #1e293b;
+        }
+
+        /* =========================================================
+           ÁREA DE PRÉ-VISUALIZAÇÃO DAS FOLHAS A4
+           ========================================================= */
+        .preview-stage {
+            flex: 1;
+            padding: 22px 16px 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 24px;
+            overflow-x: auto;
+        }
+
+        .empty-preview {
+            background: #ffffff;
+            border: 2px dashed #94a3b8;
+            border-radius: 12px;
+            padding: 36px 24px;
+            max-width: 560px;
+            text-align: center;
+            color: var(--text-muted);
+            margin-top: 40px;
+        }
+
+        /* =========================================================
+           FOLHA A4 OFICIAL - SUZANO (EXATA PARA TELA E IMPRESSÃO)
+           ========================================================= */
+        .folha-a4 {
+            width: 210mm;
+            height: 297mm;
+            padding: 8mm 10mm;
+            background: #ffffff;
+            color: #000000;
+            font-family: Calibri, 'Segoe UI', Arial, Helvetica, sans-serif;
+            box-shadow: 0 8px 28px rgba(15, 23, 42, 0.2);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        /* 1. Cabeçalho Superior (fora da borda da tabela) */
+        .sheet-top-header {
+            display: grid;
+            grid-template-columns: 28mm 1fr 24mm;
+            align-items: center;
+            margin-bottom: 1.5mm;
+            min-height: 21mm;
+        }
+
+        .sheet-logo-box {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 21mm;
+            width: 26mm;
+        }
+
+        .sheet-logo-box img,
+        .sheet-logo-box svg {
+            max-width: 24mm;
+            max-height: 20.5mm;
+            width: auto;
+            height: auto;
+            object-fit: contain;
+            display: block;
+        }
+
+        .sheet-org-titles {
+            text-align: center;
+            line-height: 1.35;
+            padding: 0 2mm;
+        }
+
+        .sheet-secretaria {
+            font-size: 12pt;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.2px;
+            color: #000000;
+        }
+
+        .sheet-ue {
+            font-size: 11.5pt;
+            font-weight: 700;
+            text-transform: uppercase;
+            margin-top: 1mm;
+            color: #000000;
+        }
+
+        .sheet-year-box {
+            align-self: end;
+            text-align: right;
+            font-size: 13pt;
+            font-weight: 700;
+            line-height: 1;
+            padding-bottom: 0.5mm;
+            color: #000000;
+        }
+
+        /* 2. Quadro de Identificação (borda 1.5px conectada à tabela) */
+        .sheet-id-box {
+            border: 1.5px solid #000000;
+            border-bottom: none;
+            padding: 1.6mm 2.2mm 1.4mm 2.2mm;
+            background: #ffffff;
+        }
+
+        .sheet-emp-name {
+            font-size: 17.5pt;
+            font-weight: 700;
+            text-transform: uppercase;
+            line-height: 1.12;
+            color: #000000;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-bottom: 1.2mm;
+        }
+
+        .sheet-id-bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 4mm;
+        }
+
+        .sheet-id-left {
+            display: flex;
+            flex-direction: column;
+            gap: 0.8mm;
+            min-width: 0;
+        }
+
+        .sheet-emp-cargo {
+            font-size: 10.5pt;
+            font-weight: 700;
+            color: #000000;
+            line-height: 1.2;
+        }
+
+        .sheet-emp-mat {
+            font-size: 10pt;
+            font-weight: 700;
+            color: #000000;
+            line-height: 1.2;
+        }
+
+        .sheet-month {
+            font-size: 20pt;
+            font-weight: 700;
+            text-transform: uppercase;
+            line-height: 0.95;
+            letter-spacing: 0.4px;
+            color: #000000;
+            white-space: nowrap;
+        }
+
+        /* 3. Tabela de Dias */
+        .sheet-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            border: 1.5px solid #000000;
+        }
+
+        .sheet-table th,
+        .sheet-table td {
+            border: 1px solid #000000;
+            vertical-align: middle;
+            padding: 0 1.5mm;
+            color: #000000;
+        }
+
+        .sheet-table thead th {
+            font-size: 11.5pt;
+            font-weight: 700;
+            text-align: center;
+            height: 7mm;
+            background: #ffffff;
+            border-bottom: 1.5px solid #000000;
+        }
+
+        .sheet-table tbody tr {
+            height: 6.7mm;
+        }
+
+        /* Coluna Nº (com fundo cinza #E0E0E0 nos dias) */
+        .sheet-table td.col-num {
+            background-color: #E0E0E0;
+            text-align: center;
+            font-weight: 700;
+            font-size: 11pt;
+            padding: 0;
+        }
+
+        /* Larguras Modelo PROFESSOR (5 colunas) */
+        .modelo-prof .w-num   { width: 6%; }
+        .modelo-prof .w-ass   { width: 34%; }
+        .modelo-prof .w-ent   { width: 16%; }
+        .modelo-prof .w-sai   { width: 16%; }
+        .modelo-prof .w-obs   { width: 28%; }
+
+        /* Larguras Modelo NÃO PROFESSOR (6 colunas) */
+        .modelo-geral .w-num  { width: 6%; }
+        .modelo-geral .w-ass  { width: 30%; }
+        .modelo-geral .w-ent  { width: 14%; }
+        .modelo-geral .w-int  { width: 16%; }
+        .modelo-geral .w-sai  { width: 14%; }
+        .modelo-geral .w-obs  { width: 20%; }
+
+        /* Coluna Intervalo ("às") */
+        .cell-intervalo {
+            text-align: center;
+            font-size: 10.5pt;
+            font-weight: 400;
+        }
+
+        /* 4. Hachuras e Preenchimentos Especiais (Fidelidade Excel) */
+        /* Sábado e Domingo: hachura diagonal fina (xlPatternLightDown) */
+        .cell-fds {
+            background-image: repeating-linear-gradient(
+                45deg,
+                #ffffff 0px,
+                #ffffff 1.7px,
+                #4b5563 1.7px,
+                #4b5563 2.5px
+            );
+            font-weight: 700;
+            font-size: 11.5pt;
+            text-align: left;
+            padding-left: 2mm !important;
+            letter-spacing: 0.2px;
+        }
+
+        /* Feriado e Ponto Facultativo: hachura cruzada densa (xlPatternCrissCross) */
+        .cell-feriado {
+            background-color: #ffffff;
+            background: #e6e6e6 !important;
+             -webkit-print-color-adjust: exact;
+             print-color-adjust: exact;
+            font-weight: 700;
+            font-size: 11.5pt;
+            text-align: left;
+            padding-left: 2mm !important;
+            letter-spacing: 0.2px;
+        }
+
+        /* Recesso Escolar (Somente Professor): pontilhado cinza claro (xlPatternGray16), sem bordas verticais internas */
+        .row-recesso td:not(.col-num) {
+            background-color: #ffffff;
+            
+            background-size: 3px 3px;
+            background-position: 0 0, 1.5px 1.5px;
+            border-left: none !important;
+            border-right: none !important;
+            font-weight: 700;
+            font-size: 9pt;
+            text-align: center;
+            letter-spacing: 0.3px;
+        }
+
+        .row-recesso td:last-child {
+            border-right: 1.5px solid #000000 !important;
+        }
+
+        /* 5. Bloco Opcional HTPC (apenas Professor) */
+        .sheet-htpc {
+            margin-top: 2.5mm;
+            font-size: 10pt;
+            font-weight: 700;
+            display: flex;
+            align-items: flex-end;
+            gap: 2.5mm;
+            padding-left: 11mm;
+        }
+
+        .sheet-htpc-line {
+            width: 75mm;
+            border-bottom: 1px solid #000000;
+            height: 4mm;
+        }
+
+        /* 6. Rodapé Página X de Y */
+        .sheet-footer-page {
+            margin-top: auto;
+            padding-top: 2mm;
+            text-align: right;
+            font-size: 9.5pt;
+            color: #000000;
+        }
+
+        /* =========================================================
+           RESPONSIVIDADE PARA TELAS MENORES
+           ========================================================= */
+        @media (max-width: 960px) {
+            .app-layout {
+                flex-direction: column;
+            }
+            .sidebar {
+                width: 100%;
+                min-width: 0;
+                height: auto;
+                position: static;
+                border-right: none;
+                border-bottom: 1px solid var(--border-ui);
+            }
+            .print-cta-bar {
+                position: static;
+            }
+        }
+
+        /* =========================================================
+           REGRAS RIGOROSAS DE IMPRESSÃO A4 RETRATO
+           ========================================================= */
+        @page {
+            size: A4 portrait;
+            margin: 8mm 10mm;
+        }
+
+        @media print {
+            html, body {
+                background: #ffffff !important;
+                height: auto !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+
+            .sidebar,
+            .empty-preview {
+                display: none !important;
+            }
+
+            .app-layout,
+            .preview-stage {
+                display: block !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                overflow: visible !important;
+            }
+
+            .folha-a4 {
+                width: 190mm !important;   /* 210mm - 20mm margens laterais */
+                height: 280mm !important;  /* 297mm - 16mm margens verticais (1mm de folga) */
+                padding: 0 !important;
+                margin: 0 !important;
+                box-shadow: none !important;
+                page-break-after: always;
+                break-after: page;
+            }
+
+            .folha-a4:last-child {
+                page-break-after: auto;
+                break-after: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-layout">
+        <!-- =========================================================
+             PAINEL LATERAL DE CONTROLE
+             ========================================================= -->
+        <aside class="sidebar" aria-label="Painel de Controle">
+            <div class="sidebar-header">
+                <h1>Folha de Ponto Escolar — Suzano</h1>
+                <p>Layout oficial A4 (Professor e Não Professor) • 100% Offline</p>
+            </div>
+
+            <div class="print-cta-bar">
+                <button type="button" class="btn btn-success btn-full" id="btnImprimir">
+                    🖨️ Imprimir / Salvar PDF (A4)
+                </button>
+                <div class="toast" id="toastMsg"></div>
+            </div>
+
+            <div class="sidebar-content">
+                <!-- 1. Cabeçalho e Brasão -->
+                <div class="card">
+                    <div class="card-title">1. Cabeçalho e Brasão</div>
+                    <div class="form-group">
+                        <label for="secretariaInput">Secretaria</label>
+                        <input type="text" id="secretariaInput" value="SECRETARIA MUNICIPAL DE EDUCAÇÃO">
+                    </div>
+                    <div class="form-group">
+                        <label for="ueInput">Unidade Escolar</label>
+                        <input type="text" id="ueInput" value="E.M. GUISKE TADANO">
+                    </div>
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label for="mesSelect">Mês</label>
+                            <select id="mesSelect">
+                                <option value="1">JANEIRO</option>
+                                <option value="2">FEVEREIRO</option>
+                                <option value="3">MARÇO</option>
+                                <option value="4">ABRIL</option>
+                                <option value="5">MAIO</option>
+                                <option value="6">JUNHO</option>
+                                <option value="7">JULHO</option>
+                                <option value="8">AGOSTO</option>
+                                <option value="9">SETEMBRO</option>
+                                <option value="10">OUTUBRO</option>
+                                <option value="11">NOVEMBRO</option>
+                                <option value="12" selected>DEZEMBRO</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="anoInput">Ano</label>
+                            <input type="number" id="anoInput" value="2026" min="2000" max="2100">
+                        </div>
+                    </div>
+                    <div class="btn-row">
+                        <label class="btn btn-secondary btn-sm file-label" style="flex: 1;">
+                            🖼️ Carregar Logo Oficial (PNG/JPG)
+                            <input type="file" id="logoUpload" accept="image/png,image/jpeg,image/webp">
+                        </label>
+                        <button type="button" class="btn btn-danger btn-sm" id="btnRestaurarLogo" title="Voltar para o brasão SVG padrão">
+                            Restaurar
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2. Feriados, Ponto Facultativo e Recesso -->
+                <div class="card">
+                    <div class="card-title">2. Calendário e Recesso</div>
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label for="feriadosInput">Feriados <span class="hint">(ex: 25)</span></label>
+                            <input type="text" id="feriadosInput" value="25" placeholder="Ex: 1, 15, 25">
+                        </div>
+                        <div class="form-group">
+                            <label for="pfInput">Ponto Facult. <span class="hint">(ex: 24, 31)</span></label>
+                            <input type="text" id="pfInput" value="24, 31" placeholder="Ex: 24, 31">
+                        </div>
+                    </div>
+
+                    <label class="check-row" style="margin-top: 2px;">
+                        <input type="checkbox" id="recessoCheck" checked>
+                        Ativar Recesso Escolar <span class="hint">(somente Professor)</span>
+                    </label>
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label for="recessoInicio">Recesso: Dia Início</label>
+                            <input type="number" id="recessoInicio" min="1" max="31" value="21">
+                        </div>
+                        <div class="form-group">
+                            <label for="recessoFim">Recesso: Dia Fim</label>
+                            <input type="number" id="recessoFim" min="1" max="31" value="30">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Opcionais: HTPC, Paginação e Ordem -->
+                <div class="card">
+                    <div class="card-title">3. Opcionais e Rodapé</div>
+                    <label class="check-row">
+                        <input type="checkbox" id="htpcCheck">
+                        Exibir bloco "Assinar HTPC" <span class="hint">(somente Professor)</span>
+                    </label>
+                    <div class="form-group" id="htpcDiaGroup">
+                        <label for="htpcDiaInput">Dia do HTPC <span class="hint">(vazio = "Sem HTPC")</span></label>
+                        <input type="number" id="htpcDiaInput" min="1" max="31" placeholder="Ex: 14" disabled>
+                    </div>
+
+                    <div class="grid-2" style="align-items: end; margin-top: 2px;">
+                        <label class="check-row" style="padding-bottom: 6px;">
+                            <input type="checkbox" id="paginacaoCheck" checked>
+                            Exibir "Página X de Y"
+                        </label>
+                        <div class="form-group">
+                            <label for="paginaInicialInput">Página inicial</label>
+                            <input type="number" id="paginaInicialInput" min="1" value="1">
+                        </div>
+                    </div>
+
+                    <label class="check-row">
+                        <input type="checkbox" id="ordenarCheck" checked>
+                        Ordenar funcionários em ordem alfabética
+                    </label>
+                </div>
+
+                <!-- 4. Importação Inteligente (Portal / Excel / CSV / Backup) -->
+                <div class="card">
+                    <div class="card-title">4. Importar do Portal / Excel</div>
+                    <div class="form-group">
+                        <label for="importText">
+                            Cole aqui (Ctrl+V) a tabela do site da prefeitura ou Excel
+                            <span class="hint">(detecta Nome, Cargo e Matrícula automaticamente)</span>
+                        </label>
+                        <textarea id="importText" placeholder="Ex:&#10;ADRIANO RICARDO DOS SANTOS FERN	Professor de Educação Básica II	22197&#10;23932;ALCIONE DUARTE DE AZEVEDO;Auxiliar de Atividades Escolares"></textarea>
+                    </div>
+                    <div class="btn-row">
+                        <button type="button" class="btn btn-primary btn-sm" id="btnImportarAdicionar" style="flex: 1;">
+                            + Adicionar à Lista
+                        </button>
+                        <button type="button" class="btn btn-secondary btn-sm" id="btnImportarSubstituir" style="flex: 1;">
+                            Substituir Lista
+                        </button>
+                    </div>
+                    <div class="btn-row">
+                        <label class="btn btn-secondary btn-sm file-label" style="flex: 1;">
+                            📄 Importar .CSV / .TXT
+                            <input type="file" id="csvUpload" accept=".csv,.txt">
+                        </label>
+                    </div>
+                    <div class="btn-row" style="border-top: 1px dashed #cbd5e1; padding-top: 8px;">
+                        <button type="button" class="btn btn-secondary btn-sm" id="btnExportJson" style="flex: 1;">
+                            💾 Exportar Backup (.json)
+                        </button>
+                        <label class="btn btn-secondary btn-sm file-label" style="flex: 1;">
+                            📂 Importar Backup
+                            <input type="file" id="jsonUpload" accept=".json">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 5. Lista Editável de Funcionários -->
+                <div class="card">
+                    <div class="card-title">
+                        <span>5. Funcionários</span>
+                        <div class="stats-pill-row">
+                            <span class="stats-pill" id="statTotal">0</span>
+                        </div>
+                    </div>
+
+                    <!-- Adicionar manualmente -->
+                    <div class="form-group">
+                        <input type="text" id="addNome" placeholder="Nome completo">
+                    </div>
+                    <div class="grid-2">
+                        <input type="text" id="addCargo" placeholder="Cargo (ex: Professor...)">
+                        <input type="text" id="addMatricula" placeholder="Matrícula">
+                    </div>
+                    <div class="btn-row">
+                        <button type="button" class="btn btn-primary btn-sm" id="btnAddManual" style="flex: 1;">
+                            + Adicionar Funcionário
+                        </button>
+                        <button type="button" class="btn btn-danger btn-sm" id="btnLimparTodos">
+                            Limpar Tudo
+                        </button>
+                    </div>
+
+                    <div class="hint">Clique no selo <strong>Professor / Não Prof.</strong> para alternar o modelo manualmente.</div>
+                    <div class="emp-list" id="empList"></div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- =========================================================
+             ÁREA DE PRÉ-VISUALIZAÇÃO E IMPRESSÃO DAS FOLHAS A4
+             ========================================================= -->
+        <main class="preview-stage" id="previewStage" aria-label="Pré-visualização das Folhas A4"></main>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            const STORAGE_KEY = 'folha_ponto_suzano_v2';
+
+            const MESES = [
+                '', 'JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO',
+                'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'
+            ];
+
+            const DIAS_SEMANA = [
+                'DOMINGO', 'SEGUNDA-FEIRA', 'TERÇA-FEIRA', 'QUARTA-FEIRA',
+                'QUINTA-FEIRA', 'SEXTA-FEIRA', 'SÁBADO'
+            ];
+
+            // Brasão vetorial SVG detalhado da Prefeitura de Suzano
+            const BRASAO_SUZANO_SVG = '<img src="logo.png" alt="Brasão" style="height: 68px; width: auto;">';
+
+            // Estado padrão pré-carregado com os 2 modelos reais das fotos
+            const DEFAULT_STATE = {
+                secretaria: 'SECRETARIA MUNICIPAL DE EDUCAÇÃO',
+                ue: 'E.M. GUISKE TADANO',
+                mes: 12,
+                ano: 2026,
+                feriados: '25',
+                pf: '24, 31',
+                recessoAtivo: true,
+                recessoInicio: 21,
+                recessoFim: 30,
+                htpcAtivo: false,
+                htpcDia: '',
+                paginacaoAtiva: true,
+                paginaInicial: 1,
+                ordenarAlfa: true,
+                logoBase64: '',
+                funcionarios: [
+                    {
+                        id: 'emp_1',
+                        nome: 'ADRIANO RICARDO DOS SANTOS FERN',
+                        cargo: 'Professor de Educação Básica II',
+                        matricula: '22197',
+                        isProf: true
+                    },
+                    {
+                        id: 'emp_2',
+                        nome: 'ALCIONE DUARTE DE AZEVEDO',
+                        cargo: 'Auxiliar de Atividades Escolares',
+                        matricula: '23932',
+                        isProf: false
+                    }
+                ]
+            };
+
+            let state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+            let editingId = null;
+            let confirmClearPending = false;
+            let toastTimer = null;
+
+            // Referências aos elementos do DOM
+            const el = {
+                secretariaInput: document.getElementById('secretariaInput'),
+                ueInput: document.getElementById('ueInput'),
+                mesSelect: document.getElementById('mesSelect'),
+                anoInput: document.getElementById('anoInput'),
+                logoUpload: document.getElementById('logoUpload'),
+                btnRestaurarLogo: document.getElementById('btnRestaurarLogo'),
+                feriadosInput: document.getElementById('feriadosInput'),
+                pfInput: document.getElementById('pfInput'),
+                recessoCheck: document.getElementById('recessoCheck'),
+                recessoInicio: document.getElementById('recessoInicio'),
+                recessoFim: document.getElementById('recessoFim'),
+                htpcCheck: document.getElementById('htpcCheck'),
+                htpcDiaInput: document.getElementById('htpcDiaInput'),
+                paginacaoCheck: document.getElementById('paginacaoCheck'),
+                paginaInicialInput: document.getElementById('paginaInicialInput'),
+                ordenarCheck: document.getElementById('ordenarCheck'),
+                importText: document.getElementById('importText'),
+                btnImportarAdicionar: document.getElementById('btnImportarAdicionar'),
+                btnImportarSubstituir: document.getElementById('btnImportarSubstituir'),
+                csvUpload: document.getElementById('csvUpload'),
+                btnExportJson: document.getElementById('btnExportJson'),
+                jsonUpload: document.getElementById('jsonUpload'),
+                addNome: document.getElementById('addNome'),
+                addCargo: document.getElementById('addCargo'),
+                addMatricula: document.getElementById('addMatricula'),
+                btnAddManual: document.getElementById('btnAddManual'),
+                btnLimparTodos: document.getElementById('btnLimparTodos'),
+                empList: document.getElementById('empList'),
+                statTotal: document.getElementById('statTotal'),
+                previewStage: document.getElementById('previewStage'),
+                btnImprimir: document.getElementById('btnImprimir'),
+                toastMsg: document.getElementById('toastMsg')
+            };
+
+            /**
+             * Mostra notificação rápida no painel (sem alert)
+             */
+            function showToast(msg, tipo = 'info') {
+                el.toastMsg.textContent = msg;
+                el.toastMsg.className = 'toast show ' + tipo;
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => {
+                    el.toastMsg.classList.remove('show');
+                }, 3600);
+            }
+
+            /**
+             * Normaliza texto removendo acentos
+             */
+            function normalizar(str) {
+                return (str || '')
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .trim()
+                    .toLowerCase();
+            }
+
+            /**
+             * Escapa HTML para evitar injeção ou quebra de tabela
+             */
+            function escapeHtml(str) {
+                const div = document.createElement('div');
+                div.textContent = str || '';
+                return div.innerHTML;
+            }
+
+            /**
+             * Gera identificador único simples
+             */
+            function gerarId() {
+                return 'emp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+            }
+
+            /**
+             * Regra padrão para detectar se o cargo usa modelo Professor
+             */
+            function detectarProfessor(cargo) {
+                const norm = normalizar(cargo);
+                return norm.startsWith('professor de educacao basica') || norm.includes('professor');
+            }
+
+            /**
+             * Converte string de dias ("24, 31") em Set de inteiros válidos
+             */
+            function parseDias(str) {
+                const set = new Set();
+                if (!str) return set;
+                str.split(/[,\s;]+/).forEach(p => {
+                    const n = parseInt(p.trim(), 10);
+                    if (!isNaN(n) && n >= 1 && n <= 31) set.add(n);
+                });
+                return set;
+            }
+
+            /**
+             * Parser inteligente para textos colados do Portal da Prefeitura / Excel / CSV
+             * Detecta automaticamente Nome, Cargo e Matrícula mesmo em ordens diferentes ou com colunas extras.
+             */
+            function parseImportacaoInteligente(texto) {
+                const linhas = (texto || '').split(/\r?\n/);
+                const resultados = [];
+
+                const palavrasCargo = [
+                    'professor', 'auxiliar', 'diretor', 'vice-diretor', 'vice diretor',
+                    'secretario', 'secretaria', 'coordenador', 'agente', 'inspetor',
+                    'merendeira', 'cozinheir', 'servente', 'vigia', 'porteiro',
+                    'monitor', 'cuidador', 'assistente', 'tecnico', 'estagiario',
+                    'pedagogo', 'orientador', 'supervisor', 'chefe', 'oficial',
+                    'motorista', 'zelador', 'educacao basica', 'peb', 'adi', 'pdi'
+                ];
+
+                for (let i = 0; i < linhas.length; i++) {
+                    const linha = linhas[i].trim();
+                    if (!linha) continue;
+
+                    // Escolhe o delimitador presente na linha
+                    let cols;
+                    if (linha.includes('\t')) {
+                        cols = linha.split('\t');
+                    } else if (linha.includes(';')) {
+                        cols = linha.split(';');
+                    } else if (linha.includes('|')) {
+                        cols = linha.split('|');
+                    } else if (linha.includes(',')) {
+                        cols = linha.split(',');
+                    } else {
+                        cols = [linha];
+                    }
+
+                    cols = cols.map(c => c.replace(/^["']|["']$/g, '').trim()).filter(c => c !== '');
+                    if (cols.length === 0) continue;
+
+                    // Ignora linha de cabeçalho típica de tabelas
+                    const joinedNorm = normalizar(cols.join(' '));
+                    if (
+                        (joinedNorm.includes('nome') || joinedNorm.includes('servidor') || joinedNorm.includes('funcionario')) &&
+                        (joinedNorm.includes('cargo') || joinedNorm.includes('matricula') || joinedNorm.includes('funcao'))
+                    ) {
+                        continue;
+                    }
+
+                    let matricula = '';
+                    let cargo = '';
+                    let nome = '';
+
+                    if (cols.length === 1) {
+                        nome = cols[0];
+                    } else {
+                        const usadas = new Set();
+
+                        // 1º: Identificar Matrícula (célula puramente numérica ou padrão "Matrícula: 12345" / "12345-1")
+                        for (let idx = 0; idx < cols.length; idx++) {
+                            const c = cols[idx];
+                            const matMatch = c.match(/^(?:matr[ií]cula[:\s-]*)?(\d{3,10}(?:[-/]\d+)?)$/i);
+                            if (matMatch) {
+                                matricula = matMatch[1];
+                                usadas.add(idx);
+                                break;
+                            }
+                        }
+
+                        // 2º: Identificar Cargo por palavras-chave conhecidas
+                        for (let idx = 0; idx < cols.length; idx++) {
+                            if (usadas.has(idx)) continue;
+                            const cNorm = normalizar(cols[idx]);
+                            if (palavrasCargo.some(pk => cNorm.includes(pk))) {
+                                cargo = cols[idx];
+                                usadas.add(idx);
+                                break;
+                            }
+                        }
+
+                        // 3º: Identificar Nome entre as colunas restantes (texto alfabético)
+                        for (let idx = 0; idx < cols.length; idx++) {
+                            if (usadas.has(idx)) continue;
+                            const c = cols[idx];
+                            // Evita datas (dd/mm/aaaa) ou siglas curtas se houver opção melhor
+                            if (!/^\d{2}\/\d{2}\/\d{2,4}$/.test(c) && /[A-Za-zÀ-ÿ]{2,}/.test(c)) {
+                                if (!nome) {
+                                    nome = c;
+                                    usadas.add(idx);
+                                } else if (!cargo) {
+                                    cargo = c;
+                                    usadas.add(idx);
+                                }
+                            }
+                        }
+
+                        // Fallback se ainda faltar nome ou cargo
+                        if (!nome && cargo) {
+                            nome = cargo;
+                            cargo = '';
+                        }
+                    }
+
+                    if (nome) {
+                        resultados.push({
+                            id: gerarId(),
+                            nome: nome.toUpperCase(),
+                            cargo: cargo || 'Servidor(a)',
+                            matricula: matricula,
+                            isProf: detectarProfessor(cargo)
+                        });
+                    }
+                }
+
+                return resultados;
+            }
+
+            /**
+             * Salva todo o estado no localStorage
+             */
+            function salvarEstado() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                } catch (e) {
+                    showToast('Aviso: limite de armazenamento local atingido (tente uma logo menor).', 'warn');
+                }
+            }
+
+            /**
+             * Carrega estado salvo do localStorage
+             */
+            function carregarEstado() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        state = Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), parsed);
+                        if (!Array.isArray(state.funcionarios)) {
+                            state.funcionarios = JSON.parse(JSON.stringify(DEFAULT_STATE.funcionarios));
+                        }
+                    }
+                } catch (e) {
+                    state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+                }
+                sincronizarInputsComEstado();
+            }
+
+            /**
+             * Preenche os controles do painel a partir do objeto state
+             */
+            function sincronizarInputsComEstado() {
+                el.secretariaInput.value = state.secretaria;
+                el.ueInput.value = state.ue;
+                el.mesSelect.value = String(state.mes);
+                el.anoInput.value = state.ano;
+                el.feriadosInput.value = state.feriados;
+                el.pfInput.value = state.pf;
+                el.recessoCheck.checked = Boolean(state.recessoAtivo);
+                el.recessoInicio.value = state.recessoInicio;
+                el.recessoFim.value = state.recessoFim;
+                el.recessoInicio.disabled = !state.recessoAtivo;
+                el.recessoFim.disabled = !state.recessoAtivo;
+
+                el.htpcCheck.checked = Boolean(state.htpcAtivo);
+                el.htpcDiaInput.value = state.htpcDia;
+                el.htpcDiaInput.disabled = !state.htpcAtivo;
+
+                el.paginacaoCheck.checked = Boolean(state.paginacaoAtiva);
+                el.paginaInicialInput.value = state.paginaInicial;
+                el.paginaInicialInput.disabled = !state.paginacaoAtiva;
+
+                el.ordenarCheck.checked = Boolean(state.ordenarAlfa);
+            }
+
+            /**
+             * Lê os inputs do painel para atualizar o objeto state
+             */
+            function lerInputsParaEstado() {
+                state.secretaria = el.secretariaInput.value.trim();
+                state.ue = el.ueInput.value.trim();
+                state.mes = parseInt(el.mesSelect.value, 10) || 12;
+                state.ano = parseInt(el.anoInput.value, 10) || 2026;
+                state.feriados = el.feriadosInput.value;
+                state.pf = el.pfInput.value;
+                state.recessoAtivo = el.recessoCheck.checked;
+                state.recessoInicio = parseInt(el.recessoInicio.value, 10) || 0;
+                state.recessoFim = parseInt(el.recessoFim.value, 10) || 0;
+                el.recessoInicio.disabled = !state.recessoAtivo;
+                el.recessoFim.disabled = !state.recessoAtivo;
+
+                state.htpcAtivo = el.htpcCheck.checked;
+                state.htpcDia = el.htpcDiaInput.value.trim();
+                el.htpcDiaInput.disabled = !state.htpcAtivo;
+
+                state.paginacaoAtiva = el.paginacaoCheck.checked;
+                state.paginaInicial = Math.max(1, parseInt(el.paginaInicialInput.value, 10) || 1);
+                el.paginaInicialInput.disabled = !state.paginacaoAtiva;
+
+                state.ordenarAlfa = el.ordenarCheck.checked;
+
+                salvarEstado();
+                renderizarTudo();
+            }
+
+            /**
+             * Retorna lista de funcionários ordenada (se opção marcada)
+             */
+            function obterFuncionariosOrdenados() {
+                const copia = state.funcionarios.slice();
+                if (state.ordenarAlfa) {
+                    copia.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' }));
+                }
+                return copia;
+            }
+
+            /**
+             * Renderiza a lista editável de funcionários no painel lateral
+             */
+            function renderizarListaFuncionarios() {
+                const lista = obterFuncionariosOrdenados();
+                const profCount = lista.filter(f => f.isProf).length;
+                const outrosCount = lista.length - profCount;
+                el.statTotal.textContent = `${lista.length} total (${profCount} Prof. / ${outrosCount} Outros)`;
+
+                if (lista.length === 0) {
+                    el.empList.innerHTML = `<div class="hint" style="text-align:center; padding:12px;">Nenhum funcionário cadastrado.</div>`;
+                    return;
+                }
+
+                el.empList.innerHTML = lista.map(emp => {
+                    const badgeClass = emp.isProf ? 'badge-prof' : 'badge-geral';
+                    const badgeText = emp.isProf ? 'Professor (5 col.)' : 'Não Prof. (6 col.)';
+
+                    if (editingId === emp.id) {
+                        return `
+                            <div class="emp-item" data-id="${emp.id}">
+                                <div class="emp-edit-form" style="margin-top:0; border-top:none; padding-top:0;">
+                                    <input type="text" class="edit-nome" value="${escapeHtml(emp.nome)}" placeholder="Nome completo">
+                                    <input type="text" class="edit-cargo" value="${escapeHtml(emp.cargo)}" placeholder="Cargo">
+                                    <input type="text" class="edit-mat" value="${escapeHtml(emp.matricula)}" placeholder="Matrícula">
+                                    <div class="btn-row">
+                                        <button type="button" class="btn btn-primary btn-sm btn-save-edit" style="flex:1;">Salvar</button>
+                                        <button type="button" class="btn btn-secondary btn-sm btn-cancel-edit">Cancelar</button>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }
+
+                    return `
+                        <div class="emp-item" data-id="${emp.id}">
+                            <div class="emp-item-top">
+                                <div>
+                                    <div class="emp-name">${escapeHtml(emp.nome)}</div>
+                                    <div class="emp-meta">
+                                        ${escapeHtml(emp.cargo)}${emp.matricula ? ' • Mat: ' + escapeHtml(emp.matricula) : ''}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="emp-actions">
+                                <button type="button" class="badge-model ${badgeClass} btn-toggle-model" title="Clique para alternar entre modelo Professor e Não Professor">
+                                    ${badgeText}
+                                </button>
+                                <div class="btn-row">
+                                    <button type="button" class="btn btn-secondary btn-sm btn-edit-emp">Editar</button>
+                                    <button type="button" class="btn btn-danger btn-sm btn-del-emp">Excluir</button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            /**
+             * Constrói o HTML de uma folha A4 individual replicando fielmente os modelos oficiais
+             */
+            function criarFolhaA4(emp, index, totalFolhas, config) {
+                const {
+                    secretaria, ue, mes, ano, diasNoMes,
+                    feriados, pfs, recessoAtivo, recessoInicio, recessoFim,
+                    htpcAtivo, htpcDia, paginacaoAtiva, paginaInicial, logoHTML
+                } = config;
+
+                const isProf = Boolean(emp.isProf);
+                const nomeMes = MESES[mes];
+                const colSpanRestante = isProf ? 4 : 5;
+
+                // Cabeçalho da Tabela (5 colunas Professor / 6 colunas Não Professor)
+                let theadHTML = '';
+                if (isProf) {
+                    theadHTML = `
+                        <tr>
+                            <th class="w-num">Nº</th>
+                            <th class="w-ass">Assinatura</th>
+                            <th class="w-ent">Entrada</th>
+                            <th class="w-sai">Saída</th>
+                            <th class="w-obs">Observação</th>
+                        </tr>
+                    `;
+                } else {
+                    theadHTML = `
+                        <tr>
+                            <th class="w-num">Nº</th>
+                            <th class="w-ass">Assinatura</th>
+                            <th class="w-ent">Entrada</th>
+                            <th class="w-int">Intervalo</th>
+                            <th class="w-sai">Saída</th>
+                            <th class="w-obs">Observação</th>
+                        </tr>
+                    `;
+                }
+
+                // Linhas de dias (1 até diasNoMes) na ordem exata de prioridade
+                let tbodyHTML = '';
+                for (let dia = 1; dia <= diasNoMes; dia++) {
+                    const dataObj = new Date(ano, mes - 1, dia);
+                    const dow = dataObj.getDay(); // 0 = Domingo, 6 = Sábado
+
+                    if (dow === 6 || dow === 0) {
+                        // 1º: Sábado ou Domingo
+                        tbodyHTML += `
+                            <tr>
+                                <td class="col-num">${dia}</td>
+                                <td colspan="${colSpanRestante}" class="cell-fds">${DIAS_SEMANA[dow]}</td>
+                            </tr>
+                        `;
+                    } else if (feriados.has(dia)) {
+                        // 2º: Feriado
+                        tbodyHTML += `
+                            <tr>
+                                <td class="col-num">${dia}</td>
+                                <td colspan="${colSpanRestante}" class="cell-feriado">FERIADO</td>
+                            </tr>
+                        `;
+                    } else if (pfs.has(dia)) {
+                        // 3º: Ponto Facultativo
+                        tbodyHTML += `
+                            <tr>
+                                <td class="col-num">${dia}</td>
+                                <td colspan="${colSpanRestante}" class="cell-feriado">PONTO FACULTATIVO</td>
+                            </tr>
+                        `;
+                    } else if (isProf && recessoAtivo && dia >= recessoInicio && dia <= recessoFim) {
+                        // 4º: Recesso Escolar (SOMENTE NO MODELO PROFESSOR)
+                        // "RECESSO" centralizado na coluna Assinatura e na coluna Observação, sem bordas verticais internas
+                        tbodyHTML += `
+                            <tr class="row-recesso">
+                                <td class="col-num">${dia}</td>
+                                <td>RECESSO</td>
+                                <td></td>
+                                <td></td>
+                                <td>RECESSO</td>
+                            </tr>
+                        `;
+                    } else {
+                        // 5º: Dia útil normal
+                        if (isProf) {
+                            tbodyHTML += `
+                                <tr>
+                                    <td class="col-num">${dia}</td>
+                                    <td></td>
+                                    <td></td>
+                                    <td></td>
+                                    <td></td>
+                                </tr>
+                            `;
+                        } else {
+                            tbodyHTML += `
+                                <tr>
+                                    <td class="col-num">${dia}</td>
+                                    <td></td>
+                                    <td></td>
+                                    <td class="cell-intervalo">às</td>
+                                    <td></td>
+                                    <td></td>
+                                </tr>
+                            `;
+                        }
+                    }
+                }
+
+                // Bloco opcional HTPC (somente para Professores)
+                let htpcHTML = '';
+                if (isProf && htpcAtivo) {
+                    const diaNum = parseInt(htpcDia, 10);
+                    const temData = !isNaN(diaNum) && diaNum >= 1 && diaNum <= diasNoMes;
+                    const textoData = temData
+                        ? `${String(diaNum).padStart(2, '0')}/${String(mes).padStart(2, '0')} :`
+                        : 'Sem HTPC';
+
+                    htpcHTML = `
+                        <div class="sheet-htpc">
+                            <span>Assinar HTPC — ${textoData}</span>
+                            ${temData ? '<span class="sheet-htpc-line"></span>' : ''}
+                        </div>
+                    `;
+                }
+
+                // Rodapé Página X de Y
+                let footerHTML = '';
+                if (paginacaoAtiva) {
+                    const numAtual = paginaInicial + index;
+                    const numFinal = paginaInicial + totalFolhas - 1;
+                    footerHTML = `
+                        <div class="sheet-footer-page">
+                            Página ${numAtual} de ${numFinal}
+                        </div>
+                    `;
+                }
+
+                return `
+                    <article class="folha-a4">
+                        <!-- Cabeçalho Superior fora da borda -->
+                        <header class="sheet-top-header">
+                            <div class="sheet-logo-box">${logoHTML}</div>
+                            <div class="sheet-org-titles">
+                                <div class="sheet-secretaria">${escapeHtml(secretaria || 'SECRETARIA MUNICIPAL DE EDUCAÇÃO')}</div>
+                                <div class="sheet-ue">${escapeHtml(ue || '')}</div>
+                            </div>
+                            <div class="sheet-year-box">${ano}</div>
+                        </header>
+
+                        <!-- Quadro de Identificação conectado à tabela -->
+                        <section class="sheet-id-box">
+                            <div class="sheet-emp-name">${escapeHtml(emp.nome)}</div>
+                            <div class="sheet-id-bottom">
+                                <div class="sheet-id-left">
+                                    <div class="sheet-emp-cargo">${escapeHtml(emp.cargo)}</div>
+                                    <div class="sheet-emp-mat">Matrícula: ${escapeHtml(emp.matricula || '')}</div>
+                                </div>
+                                <div class="sheet-month">${nomeMes}</div>
+                            </div>
+                        </section>
+
+                        <!-- Tabela de Dias -->
+                        <table class="sheet-table ${isProf ? 'modelo-prof' : 'modelo-geral'}">
+                            <thead>${theadHTML}</thead>
+                            <tbody>${tbodyHTML}</tbody>
+                        </table>
+
+                        ${htpcHTML}
+                        ${footerHTML}
+                    </article>
+                `;
+            }
+
+            /**
+             * Renderiza todas as folhas A4 na área de pré-visualização
+             */
+            function renderizarFolhas() {
+                const funcionarios = obterFuncionariosOrdenados();
+                if (funcionarios.length === 0) {
+                    el.previewStage.innerHTML = `
+                        <div class="empty-preview">
+                            <h2 style="margin-bottom:8px; color:#0f172a;">Nenhuma folha para exibir</h2>
+                            <p>Adicione funcionários manualmente ou cole a lista do portal da prefeitura no painel lateral.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                const diasNoMes = new Date(state.ano, state.mes, 0).getDate();
+                const logoHTML = state.logoBase64
+                    ? `<img src="${state.logoBase64}" alt="Logo Oficial">`
+                    : BRASAO_SUZANO_SVG;
+
+                const config = {
+                    secretaria: state.secretaria,
+                    ue: state.ue,
+                    mes: state.mes,
+                    ano: state.ano,
+                    diasNoMes: diasNoMes,
+                    feriados: parseDias(state.feriados),
+                    pfs: parseDias(state.pf),
+                    recessoAtivo: state.recessoAtivo,
+                    recessoInicio: state.recessoInicio,
+                    recessoFim: state.recessoFim,
+                    htpcAtivo: state.htpcAtivo,
+                    htpcDia: state.htpcDia,
+                    paginacaoAtiva: state.paginacaoAtiva,
+                    paginaInicial: state.paginaInicial,
+                    logoHTML: logoHTML
+                };
+
+                const total = funcionarios.length;
+                el.previewStage.innerHTML = funcionarios
+                    .map((emp, idx) => criarFolhaA4(emp, idx, total, config))
+                    .join('');
+            }
+
+            function renderizarTudo() {
+                renderizarListaFuncionarios();
+                renderizarFolhas();
+            }
+
+            /* =========================================================
+               EVENTOS DO PAINEL
+               ========================================================= */
+            [
+                el.secretariaInput, el.ueInput, el.mesSelect, el.anoInput,
+                el.feriadosInput, el.pfInput, el.recessoCheck, el.recessoInicio,
+                el.recessoFim, el.htpcCheck, el.htpcDiaInput, el.paginacaoCheck,
+                el.paginaInicialInput, el.ordenarCheck
+            ].forEach(campo => {
+                campo.addEventListener('input', lerInputsParaEstado);
+                campo.addEventListener('change', lerInputsParaEstado);
+            });
+
+            // Upload de Logo Oficial (PNG/JPG) salvo em base64 no localStorage
+            el.logoUpload.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    state.logoBase64 = ev.target.result;
+                    salvarEstado();
+                    renderizarFolhas();
+                    showToast('Logo oficial carregada e salva!');
+                };
+                reader.readAsDataURL(file);
+                e.target.value = '';
+            });
+
+            // Restaurar Brasão SVG Padrão
+            el.btnRestaurarLogo.addEventListener('click', () => {
+                state.logoBase64 = '';
+                salvarEstado();
+                renderizarFolhas();
+                showToast('Brasão padrão de Suzano restaurado.');
+            });
+
+            // Importar texto colado (Adicionar)
+            el.btnImportarAdicionar.addEventListener('click', () => {
+                const novos = parseImportacaoInteligente(el.importText.value);
+                if (novos.length === 0) {
+                    showToast('Nenhum funcionário identificado no texto colado.', 'warn');
+                    return;
+                }
+                state.funcionarios = state.funcionarios.concat(novos);
+                el.importText.value = '';
+                salvarEstado();
+                renderizarTudo();
+                showToast(`${novos.length} funcionário(s) adicionado(s)!`);
+            });
+
+            // Importar texto colado (Substituir lista)
+            el.btnImportarSubstituir.addEventListener('click', () => {
+                const novos = parseImportacaoInteligente(el.importText.value);
+                if (novos.length === 0) {
+                    showToast('Cole os dados antes de substituir a lista.', 'warn');
+                    return;
+                }
+                state.funcionarios = novos;
+                el.importText.value = '';
+                salvarEstado();
+                renderizarTudo();
+                showToast(`Lista substituída com ${novos.length} funcionário(s)!`);
+            });
+
+            // Importar arquivo .CSV ou .TXT
+            el.csvUpload.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    el.importText.value = ev.target.result || '';
+                    showToast('Arquivo carregado na caixa. Clique em "+ Adicionar" ou "Substituir".');
+                };
+                reader.readAsText(file, 'UTF-8');
+                e.target.value = '';
+            });
+
+            // Exportar Backup .JSON
+            el.btnExportJson.addEventListener('click', () => {
+                const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `backup_folha_ponto_${state.ue.replace(/\s+/g, '_') || 'suzano'}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast('Backup .json exportado com sucesso!');
+            });
+
+            // Importar Backup .JSON
+            el.jsonUpload.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    try {
+                        const imported = JSON.parse(ev.target.result);
+                        if (!imported || !Array.isArray(imported.funcionarios)) {
+                            showToast('Arquivo .json inválido.', 'warn');
+                            return;
+                        }
+                        state = Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), imported);
+                        sincronizarInputsComEstado();
+                        salvarEstado();
+                        renderizarTudo();
+                        showToast(`Backup restaurado (${state.funcionarios.length} funcionários)!`);
+                    } catch (err) {
+                        showToast('Erro ao ler o arquivo de backup.', 'warn');
+                    }
+                };
+                reader.readAsText(file, 'UTF-8');
+                e.target.value = '';
+            });
+
+            // Adicionar funcionário manualmente
+            el.btnAddManual.addEventListener('click', () => {
+                const nome = el.addNome.value.trim();
+                const cargo = el.addCargo.value.trim();
+                const matricula = el.addMatricula.value.trim();
+
+                if (!nome) {
+                    showToast('Informe pelo menos o nome do funcionário.', 'warn');
+                    el.addNome.focus();
+                    return;
+                }
+
+                state.funcionarios.push({
+                    id: gerarId(),
+                    nome: nome.toUpperCase(),
+                    cargo: cargo || 'Servidor(a)',
+                    matricula: matricula,
+                    isProf: detectarProfessor(cargo)
+                });
+
+                el.addNome.value = '';
+                el.addCargo.value = '';
+                el.addMatricula.value = '';
+                salvarEstado();
+                renderizarTudo();
+                showToast('Funcionário adicionado!');
+            });
+
+            // Limpar todos os funcionários (confirmação em 2 cliques, sem confirm())
+            el.btnLimparTodos.addEventListener('click', () => {
+                if (state.funcionarios.length === 0) return;
+                if (!confirmClearPending) {
+                    confirmClearPending = true;
+                    el.btnLimparTodos.textContent = 'Confirmar?';
+                    showToast('Clique novamente em "Confirmar?" para apagar toda a lista.', 'warn');
+                    setTimeout(() => {
+                        confirmClearPending = false;
+                        el.btnLimparTodos.textContent = 'Limpar Tudo';
+                    }, 4000);
+                    return;
+                }
+                confirmClearPending = false;
+                el.btnLimparTodos.textContent = 'Limpar Tudo';
+                state.funcionarios = [];
+                editingId = null;
+                salvarEstado();
+                renderizarTudo();
+                showToast('Lista limpa.');
+            });
+
+            // Delegação de eventos na lista editável de funcionários
+            el.empList.addEventListener('click', (e) => {
+                const item = e.target.closest('.emp-item');
+                if (!item) return;
+                const id = item.dataset.id;
+                const empIndex = state.funcionarios.findIndex(f => f.id === id);
+                if (empIndex === -1) return;
+
+                // Alternar modelo Professor / Não Professor
+                if (e.target.closest('.btn-toggle-model')) {
+                    state.funcionarios[empIndex].isProf = !state.funcionarios[empIndex].isProf;
+                    salvarEstado();
+                    renderizarTudo();
+                    return;
+                }
+
+                // Abrir edição inline
+                if (e.target.closest('.btn-edit-emp')) {
+                    editingId = id;
+                    renderizarListaFuncionarios();
+                    return;
+                }
+
+                // Cancelar edição
+                if (e.target.closest('.btn-cancel-edit')) {
+                    editingId = null;
+                    renderizarListaFuncionarios();
+                    return;
+                }
+
+                // Salvar edição
+                if (e.target.closest('.btn-save-edit')) {
+                    const novoNome = item.querySelector('.edit-nome').value.trim();
+                    const novoCargo = item.querySelector('.edit-cargo').value.trim();
+                    const novaMat = item.querySelector('.edit-mat').value.trim();
+                    if (!novoNome) {
+                        showToast('O nome não pode ficar em branco.', 'warn');
+                        return;
+                    }
+                    state.funcionarios[empIndex].nome = novoNome.toUpperCase();
+                    state.funcionarios[empIndex].cargo = novoCargo || 'Servidor(a)';
+                    state.funcionarios[empIndex].matricula = novaMat;
+                    editingId = null;
+                    salvarEstado();
+                    renderizarTudo();
+                    showToast('Funcionário atualizado!');
+                    return;
+                }
+
+                // Excluir funcionário
+                if (e.target.closest('.btn-del-emp')) {
+                    state.funcionarios.splice(empIndex, 1);
+                    if (editingId === id) editingId = null;
+                    salvarEstado();
+                    renderizarTudo();
+                    showToast('Funcionário removido.');
+                }
+            });
+
+            // Botão Imprimir / Salvar PDF (A4)
+            el.btnImprimir.addEventListener('click', () => {
+                if (state.funcionarios.length === 0) {
+                    showToast('Adicione pelo menos 1 funcionário antes de imprimir.', 'warn');
+                    return;
+                }
+                window.print();
+            });
+
+            // Inicialização
+            carregarEstado();
+            renderizarTudo();
+        })();
+    </script>
+</body>
+</html>
