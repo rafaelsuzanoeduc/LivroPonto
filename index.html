@@ -520,58 +520,88 @@
         .sheet-id-box {
             border: 1.5px solid #000000;
             border-bottom: none;
-            padding: 1.6mm 2.2mm 1.4mm 2.2mm;
             background: #ffffff;
+            display: grid;
+            grid-template-columns: 1fr 48mm;
+        }
+
+        .sheet-id-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sheet-id-row-top {
+            padding: 1.4mm 2.5mm 1.2mm;
+            border-bottom: 1px solid #000000;
+        }
+
+        .sheet-id-row-bottom {
+            display: grid;
+            grid-template-columns: 1fr 34mm;
+        }
+
+        .sheet-id-cell {
+            padding: 1mm 2.5mm 1.2mm;
+        }
+
+        .sheet-id-cell + .sheet-id-cell {
+            border-left: 1px solid #000000;
+        }
+
+        .sheet-field-label {
+            font-size: 6.8pt;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            color: #444444;
+            line-height: 1;
+            margin-bottom: 0.6mm;
         }
 
         .sheet-emp-name {
-            font-size: 17.5pt;
+            font-size: 13.5pt;
             font-weight: 700;
             text-transform: uppercase;
-            line-height: 1.12;
+            line-height: 1.15;
             color: #000000;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
-            margin-bottom: 1.2mm;
         }
 
-        .sheet-id-bottom {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-end;
-            gap: 4mm;
+        .sheet-emp-cargo,
+        .sheet-emp-mat {
+            font-size: 9.8pt;
+            font-weight: 700;
+            color: #000000;
+            line-height: 1.15;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
-        .sheet-id-left {
+        .sheet-month-box {
+            border-left: 1.5px solid #000000;
+            background: #f0f0f0 !important;
             display: flex;
             flex-direction: column;
-            gap: 0.8mm;
-            min-width: 0;
-        }
-
-        .sheet-emp-cargo {
-            font-size: 10.5pt;
-            font-weight: 700;
-            color: #000000;
-            line-height: 1.2;
-        }
-
-        .sheet-emp-mat {
-            font-size: 10pt;
-            font-weight: 700;
-            color: #000000;
-            line-height: 1.2;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5mm 2mm;
+            text-align: center;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
         }
 
         .sheet-month {
-            font-size: 20pt;
+            font-size: 16pt;
             font-weight: 700;
             text-transform: uppercase;
-            line-height: 0.95;
-            letter-spacing: 0.4px;
+            line-height: 1.05;
+            letter-spacing: 0.5px;
             color: #000000;
             white-space: nowrap;
+            margin-top: 0.6mm;
         }
 
         /* 3. Tabela de Dias */
@@ -613,19 +643,19 @@
         }
 
         /* Larguras Modelo PROFESSOR (5 colunas) */
-        .modelo-prof .w-num   { width: 6%; }
+        .modelo-prof .w-num   { width: 4%; }
         .modelo-prof .w-ass   { width: 34%; }
         .modelo-prof .w-ent   { width: 16%; }
         .modelo-prof .w-sai   { width: 16%; }
         .modelo-prof .w-obs   { width: 28%; }
 
         /* Larguras Modelo NÃO PROFESSOR (6 colunas) */
-        .modelo-geral .w-num  { width: 6%; }
-        .modelo-geral .w-ass  { width: 30%; }
+        .modelo-geral .w-num  { width: 4%; }
+        .modelo-geral .w-ass  { width: 25%; }
         .modelo-geral .w-ent  { width: 14%; }
-        .modelo-geral .w-int  { width: 16%; }
+        .modelo-geral .w-int  { width: 25%; }
         .modelo-geral .w-sai  { width: 14%; }
-        .modelo-geral .w-obs  { width: 20%; }
+        .modelo-geral .w-obs  { width: 16%; }
 
         /* Coluna Intervalo ("às") */
         .cell-intervalo {
@@ -1540,20 +1570,34 @@
                         <header class="sheet-top-header">
                             <div class="sheet-logo-box">${logoHTML}</div>
                             <div class="sheet-org-titles">
+                                <div class="sheet-secretaria">${ 'PREFEITURA MUNICIPAL DE SUZANO'}</div>
                                 <div class="sheet-secretaria">${escapeHtml(secretaria || 'SECRETARIA MUNICIPAL DE EDUCAÇÃO')}</div>
                                 <div class="sheet-ue">${escapeHtml(ue || '')}</div>
                             </div>
+                            
                             <div class="sheet-year-box">${ano}</div>
                         </header>
-
+                       
                         <!-- Quadro de Identificação conectado à tabela -->
                         <section class="sheet-id-box">
-                            <div class="sheet-emp-name">${escapeHtml(emp.nome)}</div>
-                            <div class="sheet-id-bottom">
-                                <div class="sheet-id-left">
-                                    <div class="sheet-emp-cargo">${escapeHtml(emp.cargo)}</div>
-                                    <div class="sheet-emp-mat">Matrícula: ${escapeHtml(emp.matricula || '')}</div>
+                            <div class="sheet-id-info">
+                                <div class="sheet-id-row-top">
+                                    <div class="sheet-field-label">Servidor(a)</div>
+                                    <div class="sheet-emp-name">${escapeHtml(emp.nome)}</div>
                                 </div>
+                                <div class="sheet-id-row-bottom">
+                                    <div class="sheet-id-cell">
+                                        <div class="sheet-field-label">Cargo / Função</div>
+                                        <div class="sheet-emp-cargo">${escapeHtml(emp.cargo)}</div>
+                                    </div>
+                                    <div class="sheet-id-cell">
+                                        <div class="sheet-field-label">Matrícula</div>
+                                        <div class="sheet-emp-mat">${escapeHtml(emp.matricula || '—')}</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="sheet-month-box">
+                                <div class="sheet-field-label">Mês de Referência</div>
                                 <div class="sheet-month">${nomeMes}</div>
                             </div>
                         </section>
