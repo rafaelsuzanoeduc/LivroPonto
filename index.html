@@ -445,7 +445,7 @@
         .folha-a4 {
             width: 210mm;
             height: 297mm;
-            padding: 8mm 10mm;
+            padding: 8mm 10mm 8mm 20mm;
             background: #ffffff;
             color: #000000;
             font-family: Calibri, 'Segoe UI', Arial, Helvetica, sans-serif;
@@ -509,20 +509,20 @@
         .sheet-year-box {
             align-self: end;
             text-align: right;
-            font-size: 13pt;
+            font-size: 20pt;
             font-weight: 700;
             line-height: 1;
             padding-bottom: 0.5mm;
             color: #000000;
         }
 
-        /* 2. Quadro de Identificação (borda 1.5px conectada à tabela) */
+       /* 2. Quadro de Identificação (borda 1.5px conectada à tabela) */
         .sheet-id-box {
             border: 1.5px solid #000000;
             border-bottom: none;
             background: #ffffff;
             display: grid;
-            grid-template-columns: 1fr 48mm;
+            grid-template-columns: 1fr 35mm;
         }
 
         .sheet-id-info {
@@ -559,7 +559,7 @@
         }
 
         .sheet-emp-name {
-            font-size: 13.5pt;
+            font-size: 20pt;
             font-weight: 700;
             text-transform: uppercase;
             line-height: 1.15;
@@ -763,7 +763,7 @@
            ========================================================= */
         @page {
             size: A4 portrait;
-            margin: 8mm 10mm;
+            margin: 8mm 10mm 8mm 20mm;
         }
 
         @media print {
@@ -788,7 +788,7 @@
             }
 
             .folha-a4 {
-                width: 190mm !important;   /* 210mm - 20mm margens laterais */
+                width: 100% !important;   /* 210mm - 20mm margens laterais */
                 height: 280mm !important;  /* 297mm - 16mm margens verticais (1mm de folga) */
                 padding: 0 !important;
                 margin: 0 !important;
@@ -1023,14 +1023,14 @@
             // Estado padrão pré-carregado com os 2 modelos reais das fotos
             const DEFAULT_STATE = {
                 secretaria: 'SECRETARIA MUNICIPAL DE EDUCAÇÃO',
-                ue: 'E.M. GUISKE TADANO',
+                ue: 'Nome da Escola',
                 mes: 12,
                 ano: 2026,
-                feriados: '25',
-                pf: '24, 31',
-                recessoAtivo: true,
-                recessoInicio: 21,
-                recessoFim: 30,
+                feriados: '',
+                pf: '',
+                recessoAtivo: false,
+                recessoInicio: 0,
+                recessoFim: 0,
                 htpcAtivo: false,
                 htpcDia: '',
                 paginacaoAtiva: true,
@@ -1039,19 +1039,13 @@
                 logoBase64: '',
                 funcionarios: [
                     {
-                        id: 'emp_1',
-                        nome: 'ADRIANO RICARDO DOS SANTOS FERN',
-                        cargo: 'Professor de Educação Básica II',
-                        matricula: '22197',
-                        isProf: true
-                    },
-                    {
-                        id: 'emp_2',
-                        nome: 'ALCIONE DUARTE DE AZEVEDO',
-                        cargo: 'Auxiliar de Atividades Escolares',
-                        matricula: '23932',
+                        id: '',
+                        nome: 'Nome do Escravo',
+                        cargo: 'Cargo do Escravo',
+                        matricula: '00000',
                         isProf: false
-                    }
+                    },
+                    
                 ]
             };
 
@@ -1577,7 +1571,8 @@
                             
                             <div class="sheet-year-box">${ano}</div>
                         </header>
-                       
+
+                        <!-- Quadro de Identificação conectado à tabela -->
                         <!-- Quadro de Identificação conectado à tabela -->
                         <section class="sheet-id-box">
                             <div class="sheet-id-info">
